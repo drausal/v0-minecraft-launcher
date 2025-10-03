@@ -34,6 +34,7 @@ export async function GET() {
     const data = await response.json()
 
     const powerStatus = data.instance?.power_status || "unknown"
+    const mainIp = data.instance?.main_ip || null
 
     // Map Vultr power_status to our status
     let status: "active" | "stopped" | "loading" | "unknown" = "unknown"
@@ -49,6 +50,7 @@ export async function GET() {
       status,
       rawStatus: powerStatus,
       instanceId,
+      ipAddress: mainIp,
     })
   } catch (error) {
     console.error("[v0] Error in status route:", error)

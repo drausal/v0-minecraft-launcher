@@ -6,19 +6,21 @@ import { Button } from "@/components/ui/button"
 import { Badge } from "@/components/ui/badge"
 import { Alert, AlertDescription } from "@/components/ui/alert"
 import { useToast } from "@/hooks/use-toast"
-import { Power, RefreshCw, Server, Activity, AlertCircle, CheckCircle2 } from "lucide-react"
+import { Power, RefreshCw, Server, Activity, AlertCircle, CheckCircle2, Copy } from "lucide-react"
 
 type ServerStatus = "active" | "stopped" | "loading" | "unknown"
 
 interface ServerState {
   status: ServerStatus
   lastChecked: Date | null
+  ipAddress: string | null
 }
 
 export function ServerControlPanel() {
   const [serverState, setServerState] = useState<ServerState>({
     status: "unknown",
     lastChecked: null,
+    ipAddress: null,
   })
   const [isLoading, setIsLoading] = useState(false)
   const { toast } = useToast()
@@ -41,6 +43,7 @@ export function ServerControlPanel() {
       setServerState({
         status: data.status,
         lastChecked: new Date(),
+        ipAddress: data.ipAddress,
       })
     } catch (error) {
       console.error("[v0] Error fetching server status:", error)
@@ -125,6 +128,16 @@ export function ServerControlPanel() {
     }
   }
 
+  const copyIpToClipboard = () => {
+    if (serverState.ipAddress) {
+      navigator.clipboard.writeText(serverState.ipAddress)
+      toast({
+        title: "Copied",
+        description: "IP address copied to clipboard",
+      })
+    }
+  }
+
   return (
     <div className="grid gap-6 md:grid-cols-2">
       {/* Server Status Card */}
@@ -140,6 +153,24 @@ export function ServerControlPanel() {
           <CardDescription>Current state of your Minecraft server</CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
+          {serverState.ipAddress && (
+            <div className="rounded-lg border border-border bg-muted/50 p-3">
+              <div className="mb-1 text-xs font-medium text-muted-foreground">Server IP Address</div>
+              <div className="flex items-center justify-between gap-2">
+                <span className="font-mono text-sm">{serverState.ipAddress}</span>
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  onClick={copyIpToClipboard}
+                  className="h-8 w-8 p-0 hover:bg-muted"
+                  title="Copy IP address"
+                >
+                  <Copy className="h-4 w-4" />
+                </Button>
+              </div>
+            </div>
+          )}
+
           <div className="flex items-center gap-2 text-sm text-muted-foreground">
             <Activity className="h-4 w-4" />
             <span>
@@ -171,7 +202,9 @@ export function ServerControlPanel() {
         <CardContent className="space-y-4">
           <div className="grid gap-3">
             <Button
-              className="w-full gap-2 font-mono"
+              className={`w-full gap-2 font-mono ${
+                isLoading || serverState.status === "active" ? "cursor-not-allowed" : "cursor-pointer"
+              }`}
               onClick={() => handleServerAction("start")}
               disabled={isLoading || serverState.status === "active"}
             >
@@ -181,7 +214,9 @@ export function ServerControlPanel() {
 
             <Button
               variant="destructive"
-              className="w-full gap-2 font-mono"
+              className={`w-full gap-2 font-mono ${
+                isLoading || serverState.status === "stopped" ? "cursor-not-allowed" : "cursor-pointer"
+              }`}
               onClick={() => handleServerAction("stop")}
               disabled={isLoading || serverState.status === "stopped"}
             >
