@@ -19,7 +19,8 @@ export async function GET(request: Request) {
       await jwtVerify(token, JWT_SECRET)
       return NextResponse.json({ authenticated: true })
     } catch (error) {
-      return NextResponse.json({ authenticated: false }, { status: 401 })
+      // Token is invalid or expired
+      return NextResponse.json({ authenticated: false, error: "Token expired or invalid" }, { status: 401 })
     }
   } catch (error) {
     console.error("Session check error:", error)

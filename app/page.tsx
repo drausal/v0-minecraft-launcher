@@ -2,7 +2,7 @@
 
 import type React from "react"
 
-import { useState } from "react"
+import { useState, useEffect } from "react"
 import { useRouter } from "next/navigation"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -14,8 +14,70 @@ export default function HomePage() {
   const [password, setPassword] = useState("")
   const [isLoading, setIsLoading] = useState(false)
   const [keepLoggedIn, setKeepLoggedIn] = useState(false)
+  const [isCheckingAuth, setIsCheckingAuth] = useState(true)
   const router = useRouter()
   const { toast } = useToast()
+
+  // Check if user is already authenticated on initial load
+  useEffect(() => {
+    const checkExistingAuth = async () => {
+      try {
+        const token = localStorage.getItem("auth-token") || sessionStorage.getItem("auth-token")
+        
+        if (token) {
+          // Validate token with backend
+          const response = await fetch("/api/auth/session", {
+            headers: {
+              Authorization: `Bearer ${token}`,
+            },
+          })
+          
+          if (response.ok) {
+            // Token is valid, redirect to dashboard
+            router.push("/dashboard")
+            return
+          } else {
+            // Token is invalid, clear it
+            localStorage.removeItem("auth-token")
+            sessionStorage.removeItem("auth-token")
+          }
+        }
+      } catch (error) {
+        console.error("Auth check error:", error)
+        // Clear any invalid tokens
+        localStorage.removeItem("auth-token")
+        sessionStorage.removeItem("auth-token")
+      } finally {
+        setIsCheckingAuth(false)
+      }
+    }
+
+    checkExistingAuth()
+  }, [router])
+
+  // Check for error messages in URL params
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search)
+    const error = params.get("error")
+    
+    if (error === "session_expired") {
+      toast({
+        title: "Session Expired",
+        description: "Your session has expired. Please log in again.",
+        variant: "destructive",
+      })
+      // Clear the error from URL
+      window.history.replaceState({}, "", "/")
+    } else if (error === "auth_failed") {
+      toast({
+        title: "Authentication Failed",
+        description: "Please log in to continue.",
+        variant: "destructive",
+      })
+      // Clear the error from URL
+      window.history.replaceState({}, "", "/")
+    }
+  }, [toast])
 
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault()
@@ -58,6 +120,18 @@ export default function HomePage() {
     } finally {
       setIsLoading(false)
     }
+  }
+
+  // Show loading state while checking authentication
+  if (isCheckingAuth) {
+    return (
+      <div className="flex min-h-screen items-center justify-center bg-background">
+        <div className="text-center">
+          <div className="mb-4 inline-block h-8 w-8 animate-spin rounded-full border-4 border-primary border-t-transparent" />
+          <p className="text-muted-foreground">Checking authentication...</p>
+        </div>
+      </div>
+    )
   }
 
   return (

@@ -13,26 +13,34 @@ export default function DashboardPage() {
   useEffect(() => {
     const checkAuth = async () => {
       try {
+        // Check both localStorage and sessionStorage for token
         const token = localStorage.getItem("auth-token") || sessionStorage.getItem("auth-token")
+        
         if (!token) {
+          // No token found, redirect to login
           router.push("/")
           return
         }
 
+        // Verify token with server
         const response = await fetch("/api/auth/session", {
           headers: {
             Authorization: `Bearer ${token}`,
           },
         })
+        
         if (!response.ok) {
+          // Token is invalid or expired, clear storage and redirect
           localStorage.removeItem("auth-token")
           sessionStorage.removeItem("auth-token")
-          router.push("/")
+          router.push("/?error=session_expired")
         }
       } catch (error) {
+        // Network or other error, clear storage and redirect
+        console.error("Auth check error:", error)
         localStorage.removeItem("auth-token")
         sessionStorage.removeItem("auth-token")
-        router.push("/")
+        router.push("/?error=auth_failed")
       } finally {
         setIsChecking(false)
       }
