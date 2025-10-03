@@ -172,7 +172,8 @@ export default function HomePage() {
         {/* Footer */}
         <footer className="border-t border-border py-6">
           <div className="container mx-auto px-4 text-center text-sm text-muted-foreground">
-            <p className="font-mono">Secure server management for Minecraft Bedrock</p>
+            <p className="mb-1 font-mono">Minecraft Bedrock Server Manager</p>
+            <p className="font-mono">© {new Date().getFullYear()} Tech on Tires, LLC</p>
           </div>
         </footer>
       </div>

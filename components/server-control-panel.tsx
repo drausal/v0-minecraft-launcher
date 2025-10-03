@@ -38,10 +38,11 @@ export function ServerControlPanel() {
         throw new Error("No authentication token found")
       }
 
-      const response = await fetch("/api/server/status", {
+      const response = await fetch(`/api/server/status?t=${Date.now()}`, {
         headers: {
           Authorization: `Bearer ${token}`,
         },
+        cache: "no-store",
       })
       const data = await response.json()
 

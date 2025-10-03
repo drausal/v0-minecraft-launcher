@@ -28,7 +28,6 @@ export async function GET(request: Request) {
     console.log("[v0] Status route: Authentication successful, proceeding with request")
     console.log("[v0] Status route: Starting")
 
-    // Get environment variables
     const vultrApiKey = process.env.VULTR_API_KEY
     const instanceId = process.env.VULTR_INSTANCE_ID
 
@@ -47,7 +46,6 @@ export async function GET(request: Request) {
 
     console.log("[v0] Status route: Calling Vultr API")
 
-    // Call Vultr API to get instance status
     const apiUrl = `https://api.vultr.com/v2/instances/${instanceId}`
 
     const response = await fetch(apiUrl, {
@@ -55,6 +53,7 @@ export async function GET(request: Request) {
         Authorization: `Bearer ${vultrApiKey}`,
         "Content-Type": "application/json",
       },
+      cache: "no-store",
     })
 
     console.log("[v0] Status route: Vultr API response status", response.status)
@@ -74,7 +73,6 @@ export async function GET(request: Request) {
 
     console.log("[v0] Status route: Power status", powerStatus, "IP", mainIp)
 
-    // Map Vultr power_status to our status
     let status: "active" | "stopped" | "loading" | "unknown" = "unknown"
     if (powerStatus === "running") {
       status = "active"
@@ -84,12 +82,21 @@ export async function GET(request: Request) {
       status = "loading"
     }
 
-    return NextResponse.json({
-      status,
-      rawStatus: powerStatus,
-      instanceId,
-      ipAddress: mainIp,
-    })
+    return NextResponse.json(
+      {
+        status,
+        rawStatus: powerStatus,
+        instanceId,
+        ipAddress: mainIp,
+      },
+      {
+        headers: {
+          "Cache-Control": "no-store, no-cache, must-revalidate, proxy-revalidate",
+          Pragma: "no-cache",
+          Expires: "0",
+        },
+      },
+    )
   } catch (error) {
     console.error("[v0] Error in status route:", error)
     return NextResponse.json({ error: "Internal server error" }, { status: 500 })
