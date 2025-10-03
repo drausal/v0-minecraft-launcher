@@ -3,12 +3,36 @@
 import { useEffect, useState } from "react"
 import { useRouter } from "next/navigation"
 import { ServerControlPanel } from "@/components/server-control-panel"
-import { Server, LogOut } from "lucide-react"
+import { Server, LogOut, WifiOff } from "lucide-react"
 import { Button } from "@/components/ui/button"
+import { Alert, AlertDescription } from "@/components/ui/alert"
+import { useOnlineStatus } from "@/hooks/use-online-status"
+import { useToast } from "@/hooks/use-toast"
 
 export default function DashboardPage() {
   const router = useRouter()
   const [isChecking, setIsChecking] = useState(true)
+  const isOnline = useOnlineStatus()
+  const { toast } = useToast()
+  const [wasOffline, setWasOffline] = useState(false)
+
+  // Show toast when connection status changes
+  useEffect(() => {
+    if (!isOnline && !wasOffline) {
+      setWasOffline(true)
+      toast({
+        title: "You are offline",
+        description: "Server controls are disabled until connection is restored.",
+        variant: "destructive",
+      })
+    } else if (isOnline && wasOffline) {
+      setWasOffline(false)
+      toast({
+        title: "Connection restored",
+        description: "You are back online. Server controls are now available.",
+      })
+    }
+  }, [isOnline, wasOffline, toast])
 
   useEffect(() => {
     const checkAuth = async () => {
@@ -92,12 +116,22 @@ export default function DashboardPage() {
 
       {/* Main Content */}
       <main className="container mx-auto px-4 py-8">
+        {/* Offline Banner */}
+        {!isOnline && (
+          <Alert variant="destructive" className="mb-6">
+            <WifiOff className="h-4 w-4" />
+            <AlertDescription>
+              <strong>You are offline.</strong> Server controls are disabled until your internet connection is restored.
+            </AlertDescription>
+          </Alert>
+        )}
+
         <div className="mb-8">
           <h1 className="mb-2 font-mono text-3xl font-bold">Server Dashboard</h1>
           <p className="text-muted-foreground">Manage your Minecraft Bedrock server on Vultr</p>
         </div>
 
-        <ServerControlPanel />
+        <ServerControlPanel isOnline={isOnline} />
       </main>
     </div>
   )

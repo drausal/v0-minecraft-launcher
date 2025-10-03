@@ -16,7 +16,11 @@ interface ServerState {
   ipAddress: string | null
 }
 
-export function ServerControlPanel() {
+interface ServerControlPanelProps {
+  isOnline: boolean
+}
+
+export function ServerControlPanel({ isOnline }: ServerControlPanelProps) {
   const [serverState, setServerState] = useState<ServerState>({
     status: "unknown",
     lastChecked: null,
@@ -200,7 +204,8 @@ export function ServerControlPanel() {
             variant="outline"
             className="w-full gap-2 bg-transparent"
             onClick={fetchServerStatus}
-            disabled={isLoading}
+            disabled={isLoading || !isOnline}
+            title={!isOnline ? "Offline - Cannot refresh status" : "Refresh server status"}
           >
             <RefreshCw className={`h-4 w-4 ${isLoading ? "animate-spin" : ""}`} />
             Refresh Status
@@ -221,10 +226,11 @@ export function ServerControlPanel() {
           <div className="grid gap-3">
             <Button
               className={`w-full gap-2 font-mono ${
-                isLoading || serverState.status === "active" ? "cursor-not-allowed" : "cursor-pointer"
+                isLoading || serverState.status === "active" || !isOnline ? "cursor-not-allowed" : "cursor-pointer"
               }`}
               onClick={() => handleServerAction("start")}
-              disabled={isLoading || serverState.status === "active"}
+              disabled={isLoading || serverState.status === "active" || !isOnline}
+              title={!isOnline ? "Offline - Cannot start server" : serverState.status === "active" ? "Server is already running" : "Start the server"}
             >
               <Power className="h-4 w-4" />
               Start Server
@@ -233,10 +239,11 @@ export function ServerControlPanel() {
             <Button
               variant="destructive"
               className={`w-full gap-2 font-mono ${
-                isLoading || serverState.status === "stopped" ? "cursor-not-allowed" : "cursor-pointer"
+                isLoading || serverState.status === "stopped" || !isOnline ? "cursor-not-allowed" : "cursor-pointer"
               }`}
               onClick={() => handleServerAction("stop")}
-              disabled={isLoading || serverState.status === "stopped"}
+              disabled={isLoading || serverState.status === "stopped" || !isOnline}
+              title={!isOnline ? "Offline - Cannot stop server" : serverState.status === "stopped" ? "Server is already stopped" : "Stop the server"}
             >
               <Power className="h-4 w-4" />
               Stop Server
