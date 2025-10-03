@@ -6,12 +6,14 @@ import { useState } from "react"
 import { useRouter } from "next/navigation"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
+import { Checkbox } from "@/components/ui/checkbox"
 import { Server, Shield, Zap, Lock } from "lucide-react"
 import { useToast } from "@/hooks/use-toast"
 
 export default function HomePage() {
   const [password, setPassword] = useState("")
   const [isLoading, setIsLoading] = useState(false)
+  const [keepLoggedIn, setKeepLoggedIn] = useState(false)
   const router = useRouter()
   const { toast } = useToast()
 
@@ -19,18 +21,43 @@ export default function HomePage() {
     e.preventDefault()
     setIsLoading(true)
 
-    if (password === "minecraft2025") {
-      sessionStorage.setItem("authenticated", "true")
-      router.push("/dashboard")
-    } else {
+    try {
+      const response = await fetch("/api/auth/login", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          password,
+          rememberMe: keepLoggedIn,
+        }),
+      })
+
+      if (response.ok) {
+        const data = await response.json()
+        if (keepLoggedIn) {
+          localStorage.setItem("auth-token", data.token)
+        } else {
+          sessionStorage.setItem("auth-token", data.token)
+        }
+        router.push("/dashboard")
+      } else {
+        const data = await response.json()
+        toast({
+          title: "Authentication Failed",
+          description: data.error || "Incorrect password. Please try again.",
+          variant: "destructive",
+        })
+      }
+    } catch (error) {
       toast({
-        title: "Authentication Failed",
-        description: "Incorrect password. Please try again.",
+        title: "Error",
+        description: "Failed to authenticate. Please try again.",
         variant: "destructive",
       })
+    } finally {
+      setIsLoading(false)
     }
-
-    setIsLoading(false)
   }
 
   return (
@@ -86,6 +113,20 @@ export default function HomePage() {
                     required
                     className="font-mono"
                   />
+                </div>
+
+                <div className="flex items-center space-x-2">
+                  <Checkbox
+                    id="keep-logged-in"
+                    checked={keepLoggedIn}
+                    onCheckedChange={(checked) => setKeepLoggedIn(checked === true)}
+                  />
+                  <label
+                    htmlFor="keep-logged-in"
+                    className="text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70"
+                  >
+                    Keep me logged in
+                  </label>
                 </div>
 
                 <Button type="submit" className="w-full gap-2 font-mono" disabled={isLoading}>

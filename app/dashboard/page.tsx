@@ -1,6 +1,6 @@
 "use client"
 
-import { useEffect } from "react"
+import { useEffect, useState } from "react"
 import { useRouter } from "next/navigation"
 import { ServerControlPanel } from "@/components/server-control-panel"
 import { Server, LogOut } from "lucide-react"
@@ -8,17 +8,62 @@ import { Button } from "@/components/ui/button"
 
 export default function DashboardPage() {
   const router = useRouter()
+  const [isChecking, setIsChecking] = useState(true)
 
   useEffect(() => {
-    const isAuthenticated = sessionStorage.getItem("authenticated")
-    if (!isAuthenticated) {
-      router.push("/")
+    const checkAuth = async () => {
+      try {
+        const token = localStorage.getItem("auth-token") || sessionStorage.getItem("auth-token")
+        if (!token) {
+          router.push("/")
+          return
+        }
+
+        const response = await fetch("/api/auth/session", {
+          headers: {
+            Authorization: `Bearer ${token}`,
+          },
+        })
+        if (!response.ok) {
+          localStorage.removeItem("auth-token")
+          sessionStorage.removeItem("auth-token")
+          router.push("/")
+        }
+      } catch (error) {
+        localStorage.removeItem("auth-token")
+        sessionStorage.removeItem("auth-token")
+        router.push("/")
+      } finally {
+        setIsChecking(false)
+      }
     }
+
+    checkAuth()
   }, [router])
 
-  const handleLogout = () => {
-    sessionStorage.removeItem("authenticated")
-    router.push("/")
+  const handleLogout = async () => {
+    try {
+      localStorage.removeItem("auth-token")
+      sessionStorage.removeItem("auth-token")
+      await fetch("/api/auth/logout", {
+        method: "POST",
+      })
+      router.push("/")
+    } catch (error) {
+      console.error("Logout error:", error)
+      router.push("/")
+    }
+  }
+
+  if (isChecking) {
+    return (
+      <div className="flex min-h-screen items-center justify-center bg-background">
+        <div className="text-center">
+          <div className="mb-4 inline-block h-8 w-8 animate-spin rounded-full border-4 border-primary border-t-transparent" />
+          <p className="text-muted-foreground">Verifying authentication...</p>
+        </div>
+      </div>
+    )
   }
 
   return (

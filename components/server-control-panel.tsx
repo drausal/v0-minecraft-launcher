@@ -33,7 +33,16 @@ export function ServerControlPanel() {
   const fetchServerStatus = async () => {
     setIsLoading(true)
     try {
-      const response = await fetch("/api/server/status")
+      const token = localStorage.getItem("auth-token") || sessionStorage.getItem("auth-token")
+      if (!token) {
+        throw new Error("No authentication token found")
+      }
+
+      const response = await fetch("/api/server/status", {
+        headers: {
+          Authorization: `Bearer ${token}`,
+        },
+      })
       const data = await response.json()
 
       if (!response.ok) {
@@ -63,8 +72,16 @@ export function ServerControlPanel() {
     setServerState((prev) => ({ ...prev, status: "loading" }))
 
     try {
+      const token = localStorage.getItem("auth-token") || sessionStorage.getItem("auth-token")
+      if (!token) {
+        throw new Error("No authentication token found")
+      }
+
       const response = await fetch(`/api/server/${action}`, {
         method: "POST",
+        headers: {
+          Authorization: `Bearer ${token}`,
+        },
       })
 
       const data = await response.json()
