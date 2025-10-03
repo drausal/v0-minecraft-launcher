@@ -67,6 +67,8 @@ export async function GET(request: Request) {
 
     const data = await response.json()
 
+    console.log("[v0] Status route: Full Vultr API response:", JSON.stringify(data, null, 2))
+
     const powerStatus = data.instance?.power_status || "unknown"
     const mainIp = data.instance?.main_ip || null
 
