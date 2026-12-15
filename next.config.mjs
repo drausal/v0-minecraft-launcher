@@ -1,7 +1,12 @@
 import withPWA from "next-pwa"
 
 /** @type {import('next').NextConfig} */
+// STATIC_EXPORT=1 (pnpm build:cf) builds the Cloudflare version: pages as static files in out/,
+// with app/api and middleware.ts set aside by scripts/build-cf.sh (cloudflare/worker.ts answers /api/* there).
+const staticExport = process.env.STATIC_EXPORT === "1"
+
 const nextConfig = {
+  ...(staticExport ? { output: "export" } : {}),
   eslint: {
     ignoreDuringBuilds: true,
   },

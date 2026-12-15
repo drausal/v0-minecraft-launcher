@@ -73,6 +73,9 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "next lint"
-  }
+    "lint": "next lint",
+    "build:cf": "bash scripts/build-cf.sh",
+    "dev:cf": "pnpm build:cf && npx wrangler@4 dev --env staging"
+  },
+  "packageManager": "pnpm@10.28.0"
 }

@@ -47,7 +47,8 @@ export default function RootLayout({
           {children}
           <Toaster />
         </Suspense>
-        <Analytics />
+        {/* Vercel Analytics only exists on Vercel; the Cloudflare build leaves it out. */}
+        {process.env.VERCEL ? <Analytics /> : null}
       </body>
     </html>
   )

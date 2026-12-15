@@ -1,0 +1,27 @@
+{
+  // minecraft.on.tires on Cloudflare Workers: static export (out/) + cloudflare/worker.ts for /api/*.
+  // Build: pnpm build:cf. Deploy: npx wrangler@4 deploy --env staging | --env production.
+  // Secrets (set per environment, never in this file): JWT_SECRET, AUTH_PASSWORD, VULTR_API_KEY, VULTR_INSTANCE_ID.
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "minecraft-launcher",
+  "main": "cloudflare/worker.ts",
+  "compatibility_date": "2026-12-01",
+  "assets": {
+    "directory": "out",
+    "binding": "ASSETS",
+    "not_found_handling": "404-page",
+    "run_worker_first": ["/api/*"]
+  },
+  "observability": { "enabled": true },
+  "env": {
+    "staging": {
+      "name": "minecraft-launcher-staging",
+      "workers_dev": true
+    },
+    "production": {
+      "name": "minecraft-launcher",
+      "workers_dev": false
+      // At the switch: "routes": [{ "pattern": "minecraft.on.tires", "custom_domain": true }]
+    }
+  }
+}
